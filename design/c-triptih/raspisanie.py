@@ -29,11 +29,7 @@ def legend(kinds):
 
 
 def staff(events, kinds, bars=None, label=None, cls=''):
-    # длинный сезон (после поездок их до 50 событий) проигрывает мелодию ещё раз
-    bars = bars or score.BARS
     svg, left = score.build(events, kinds, None, TODAY, TL.human, bars=bars, label=label)
-    if left > 0:
-        svg, left = score.build(events, kinds, None, TODAY, TL.human, bars=bars * 2, label=label)
     if left > 0:
         raise SystemExit(f"не поместилось событий: {left}")
     return f'<div class="sc-scroll {cls}">{svg}</div>'
@@ -51,13 +47,24 @@ def by_season():
 
 
 # ------------------------------------------------------------------ A
+CAP = sum(1 for b in score.BARS for it in b if it[0] == 'n')   # нот в одном проведении мелодии
+
+
+def lines_of(evs):
+    """Длинный сезон (с поездками до 50 событий) делится на две-три нотные строки поровну."""
+    n = -(-len(evs) // CAP)
+    size = -(-len(evs) // n)
+    return [evs[i:i + size] for i in range(0, len(evs), size)]
+
+
 def variant_a():
     rows = []
     for s, evs in reversed(list(by_season().items())):
         cnt = Counter(k for _, k, *_ in evs)
         rows.append(
             f'<div class="season"><div class="season-h"><b class="roman">Сезон {e(s)}</b>'
-            f'<span>{len(evs)} событий</span></div>{staff(evs, TL.KINDS, label=month_label, cls="fit")}</div>')
+            f'<span>{len(evs)} событий</span></div>'
+            + ''.join(staff(part, TL.KINDS, label=month_label, cls="fit") for part in lines_of(evs)) + '</div>')
     return legend(TL.KINDS) + '<div class="seasons">' + ''.join(rows) + '</div>'
 
 
@@ -115,7 +122,8 @@ def variant_c():
     tabs = ''.join(f'<button type="button" class="tab{" on" if s == cur else ""}" data-s="{e(s)}">{e(s)}</button>'
                    for s, _ in reversed(seasons))
     panes = ''.join(f'<div class="pane{" on" if s == cur else ""}" data-s="{e(s)}">'
-                    f'{staff(evs, TL.KINDS, label=month_label, cls="fit")}</div>'
+                    + ''.join(staff(part, TL.KINDS, label=month_label, cls="fit") for part in lines_of(evs))
+                    + '</div>'
                     for s, evs in seasons)
     up = [x for x in sorted(TL.TIMELINE, key=lambda x: x[0]) if x[0] >= TODAY][:6]
     lst = ''.join(f'<li class="k-{k}{" is-hl" if len(x) > 4 and x[4] else ""}"><span class="when">{e(TL.human(x[0]))}</span>'
