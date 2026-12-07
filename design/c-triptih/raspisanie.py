@@ -29,7 +29,11 @@ def legend(kinds):
 
 
 def staff(events, kinds, bars=None, label=None, cls=''):
+    # длинный сезон (после поездок их до 50 событий) проигрывает мелодию ещё раз
+    bars = bars or score.BARS
     svg, left = score.build(events, kinds, None, TODAY, TL.human, bars=bars, label=label)
+    if left > 0:
+        svg, left = score.build(events, kinds, None, TODAY, TL.human, bars=bars * 2, label=label)
     if left > 0:
         raise SystemExit(f"не поместилось событий: {left}")
     return f'<div class="sc-scroll {cls}">{svg}</div>'
@@ -41,7 +45,7 @@ def month_label(iso):
 
 def by_season():
     seasons = OrderedDict()
-    for ev in sorted(TL.TIMELINE):
+    for ev in sorted(TL.TIMELINE, key=lambda x: x[0]):
         seasons.setdefault(TL.season(ev[0]), []).append(ev)
     return seasons
 
@@ -59,7 +63,7 @@ def variant_a():
 
 # ------------------------------------------------------------------ B
 def variant_b():
-    evs = sorted(TL.TIMELINE)
+    evs = sorted(TL.TIMELINE, key=lambda x: x[0])
     first, last = evs[0][0][:7], evs[-1][0][:7]
     months = []
     y, m = int(first[:4]), int(first[5:])
@@ -68,7 +72,7 @@ def variant_b():
         m += 1
         if m > 12:
             y, m = y + 1, 1
-    prio = ["concert", "duo", "master", "lecture", "course"]
+    prio = ["concert", "duo", "trip", "master", "lecture", "course"]
     kinds = dict(TL.KINDS, none="без событий")
     items = []
     for ym in months:
@@ -113,7 +117,7 @@ def variant_c():
     panes = ''.join(f'<div class="pane{" on" if s == cur else ""}" data-s="{e(s)}">'
                     f'{staff(evs, TL.KINDS, label=month_label, cls="fit")}</div>'
                     for s, evs in seasons)
-    up = [x for x in sorted(TL.TIMELINE) if x[0] >= TODAY][:6]
+    up = [x for x in sorted(TL.TIMELINE, key=lambda x: x[0]) if x[0] >= TODAY][:6]
     lst = ''.join(f'<li class="k-{k}{" is-hl" if len(x) > 4 and x[4] else ""}"><span class="when">{e(TL.human(x[0]))}</span>'
                   f'<span class="what">{e(x[2])}</span><span class="where">{e(x[3])}</span></li>'
                   for x in up for k in [x[1]])
@@ -130,16 +134,17 @@ def render(v):
 
 CSS = r"""
 .sch{position:relative;margin-top:36px}
-:root{--k-concert:#A9C8B6;--k-duo:#E6A57E;--k-course:#8FB3D9;--k-lecture:#D8C27A;--k-master:#C9A3D6;--k-none:#3a403c}
+:root{--k-concert:#A9C8B6;--k-duo:#E6A57E;--k-course:#8FB3D9;--k-lecture:#D8C27A;--k-master:#C9A3D6;--k-trip:#E39AA8;--k-none:#3a403c}
 .k-course .sc-head{fill:var(--k-course)}.k-none .sc-head{fill:var(--k-none)}
 .k-concert .sc-head{fill:var(--k-concert)}.k-duo .sc-head{fill:var(--k-duo)}
 .k-lecture .sc-head{fill:var(--k-lecture)}.k-master .sc-head{fill:var(--k-master)}
+.k-trip .sc-head{fill:var(--k-trip)}
 .sc-note .sc-head{transform:none!important}
 .sc-hov{fill:none;stroke:var(--chalk);stroke-width:1.4;opacity:0;transition:opacity .15s}
 .sc-note:hover .sc-hov,.sc-note:focus-visible .sc-hov,.sc-note.on .sc-hov{opacity:1}
 .sc-ring{fill:none;stroke:#F2D27A;stroke-width:2;stroke-dasharray:3 3}
 .k-none{pointer-events:none}
-.legend .k-course{background:var(--k-course)}
+.legend .k-course{background:var(--k-course)}.legend .k-trip{background:var(--k-trip)}
 .sc-scroll.fit .sc{width:100%;height:auto;min-width:860px}
 .sc-scroll.long{cursor:grab}
 .season{margin-top:10px}
