@@ -50,6 +50,15 @@ def by_season():
 CAP = sum(1 for b in score.BARS for it in b if it[0] == 'n')   # нот в одном проведении мелодии
 
 
+def bars_for(n):
+    """Такты мелодии, повторяемой по кругу, ровно на n событий (для длинной ленты C)."""
+    out, notes, i = [], 0, 0
+    while notes < n:
+        b = score.BARS[i % len(score.BARS)]
+        out.append(b); notes += sum(1 for it in b if it[0] == 'n'); i += 1
+    return out
+
+
 def lines_of(evs):
     """Длинный сезон (с поездками до 50 событий) делится на две-три нотные строки поровну."""
     n = -(-len(evs) // CAP)
@@ -122,7 +131,7 @@ def variant_c():
     tabs = ''.join(f'<button type="button" class="tab{" on" if s == cur else ""}" data-s="{e(s)}">{e(s)}</button>'
                    for s, _ in reversed(seasons))
     panes = ''.join(f'<div class="pane{" on" if s == cur else ""}" data-s="{e(s)}">'
-                    + ''.join(staff(part, TL.KINDS, label=month_label, cls="fit") for part in lines_of(evs))
+                    + staff(evs, TL.KINDS, bars=bars_for(len(evs)), label=month_label, cls="drag")
                     + '</div>'
                     for s, evs in seasons)
     up = [x for x in sorted(TL.TIMELINE, key=lambda x: x[0]) if x[0] >= TODAY][:6]
@@ -133,7 +142,46 @@ def variant_c():
             f'<div class="upnext"><div class="lbl">Ближайшие события</div><ul>{lst}</ul></div>')
 
 
-VARIANTS = {"a": ("«Сезоны»", variant_a), "b": ("«Месяцы»", variant_b), "c": ("«Афиша»", variant_c)}
+def systems(evs, per_line=None, lines=None):
+    """Сезон как партитура: мелодия по кругу, разбитая на строки по per_line тактов
+    (или на lines строк поровну). Все строки в одном масштабе: короткая последняя строка уже."""
+    bars = bars_for(len(evs))
+    if lines:
+        per_line = -(-len(bars) // lines)
+    out, i = [], 0
+    for k in range(0, len(bars), per_line):
+        chunk = bars[k:k + per_line]
+        n = sum(1 for b in chunk for it in b if it[0] == 'n')
+        part = evs[i:i + n]; i += n
+        svg, left = score.build(part, TL.KINDS, None, TODAY, TL.human, bars=chunk, label=month_label)
+        frac = len(chunk) / per_line
+        out.append(f'<div class="sc-scroll sys" style="--f:{frac:.3f}">{svg}</div>')
+    return '<div class="system">' + ''.join(out) + '</div>'
+
+
+def variant_c_rows(mode):
+    def run():
+        d, tag, title, what, where = TL.HIGHLIGHT
+        card = (f'<div class="hl-card"><div class="tag">{e(tag)}</div>'
+                f'<div class="d roman">{e(d)}</div><div class="t roman">{e(title)}</div>'
+                f'<div class="p">{e(what)} · {e(where)}</div></div>')
+        seasons = list(by_season().items())
+        cur = TL.season(TODAY)
+        tabs = ''.join(f'<button type="button" class="tab{" on" if s == cur else ""}" data-s="{e(s)}">{e(s)}</button>'
+                       for s, _ in reversed(seasons))
+        panes = ''.join(f'<div class="pane{" on" if s == cur else ""}" data-s="{e(s)}">'
+                        + (systems(evs, lines=2) if mode == 2 else systems(evs, per_line=3)) + '</div>'
+                        for s, evs in seasons)
+        up = [x for x in sorted(TL.TIMELINE, key=lambda x: x[0]) if x[0] >= TODAY][:6]
+        lst = ''.join(f'<li class="k-{x[1]}{" is-hl" if len(x) > 4 and x[4] else ""}"><span class="when">{e(TL.human(x[0]))}</span>'
+                      f'<span class="what">{e(x[2])}</span><span class="where">{e(x[3])}</span></li>' for x in up)
+        return (card + f'<div class="tabs" role="tablist">{tabs}</div>' + legend(TL.KINDS) + panes +
+                f'<div class="upnext"><div class="lbl">Ближайшие события</div><ul>{lst}</ul></div>')
+    return run
+
+
+VARIANTS = {"a": ("«Сезоны»", variant_a), "b": ("«Месяцы»", variant_b), "c": ("«Афиша», лента", variant_c),
+            "c2": ("«Афиша», две строки", variant_c_rows(2)), "c3": ("«Афиша», партитура", variant_c_rows(3))}
 
 
 def render(v):
@@ -154,7 +202,9 @@ CSS = r"""
 .k-none{pointer-events:none}
 .legend .k-course{background:var(--k-course)}.legend .k-trip{background:var(--k-trip)}
 .sc-scroll.fit .sc{width:100%;height:auto;min-width:860px}
-.sc-scroll.long{cursor:grab}
+.sc-scroll.long,.sc-scroll.drag{cursor:grab}
+.system{display:grid;gap:6px;margin-top:28px}.system .sc-scroll.sys{margin-top:0}
+.sc-scroll.sys .sc{width:calc(var(--f,1)*100%);height:auto;min-width:calc(var(--f,1)*700px)}
 .season{margin-top:10px}
 .season-h{display:flex;align-items:baseline;gap:16px;margin-top:26px}
 .season-h b{font-size:clamp(20px,1.8vw,26px)}
@@ -231,7 +281,7 @@ JS = r"""
     document.addEventListener('click',function(ev){ if(!root.contains(ev.target)) hide(); });
     root.querySelectorAll('.sc-scroll').forEach(function(sc){
       sc.addEventListener('scroll',hide,{passive:true});
-      if(sc.classList.contains('long')){
+      if(sc.classList.contains('long')||sc.classList.contains('drag')){
         var target=sc.querySelector('.sc-note.is-future .sc-hov');
         if(target){ var tx=target.getBoundingClientRect().left-sc.getBoundingClientRect().left+sc.scrollLeft;
           sc.scrollLeft=Math.max(0,tx-sc.clientWidth*0.6); }

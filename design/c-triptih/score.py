@@ -2,7 +2,7 @@
 """Нотная лента: первая тема «Маленькой ночной серенады» Моцарта, KV 525, I часть.
 
 Каждая нота мелодии - одно событие из жизни Георгия. Цвет головки говорит о виде
-события, пустая головка означает, что событие ещё впереди.
+события; все головки закрашены, будущее событие отмечено в подсказке словом «впереди».
 
 Источник мелодии - партия первой скрипки из издания Mutopia Project
 (Breitkopf & Härtel, 1883), такты 1-7. Ничего не досочинено.
@@ -199,7 +199,7 @@ def build(events, kinds, colors, today, human, bars=None, label=None):
             iso, kind, what, where = events[ev_i][:4]
             hl = len(events[ev_i]) > 4 and events[ev_i][4]
             future = iso > today
-            head = GLYPH['hollow'] if future else GLYPH['black']
+            head = GLYPH['black']   # 07.12.2026: все головки закрашены (Георгий), «впереди» только в подсказке
             cls = f'sc-note k-{kind}' + (' is-future' if future else '') + (' is-hl' if hl else '')
             yr = label(iso) if label else iso[:4]
             if yr not in years:
@@ -218,7 +218,7 @@ def build(events, kinds, colors, today, human, bars=None, label=None):
                 f'</g>')
             ev_i += 1
         else:
-            svg.append(f'<text class="sc-gl sc-empty" x="{nx:.1f}" y="{ny:.1f}">{GLYPH["hollow"]}</text>')
+            svg.append(f'<text class="sc-gl sc-empty" x="{nx:.1f}" y="{ny:.1f}">{GLYPH["black"]}</text>')
 
     # годы над станом
     for yr, xx in sorted(years.items()):
