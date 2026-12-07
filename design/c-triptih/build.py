@@ -12,7 +12,7 @@ import text as T
 import timeline as TL
 import score
 import raspisanie as R
-R_DEFAULT = "a"   # вариант расписания на главной (index.html); остальные в raspisanie-<x>.html
+R_DEFAULT = "c"   # вариант расписания на главной (index.html); остальные в raspisanie-<x>.html
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TODAY = "2026-11-22"
