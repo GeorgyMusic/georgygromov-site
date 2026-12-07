@@ -10,6 +10,7 @@ C «Афиша»    – карточка особого концерта, пер
 Во всех вариантах подсказка всплывает рядом с нотой (а не под станом) и нота не сдвигается.
 render(variant) -> (html, css, js). Используется build.py и сборкой страниц сравнения.
 """
+import re
 import html as H
 from collections import Counter, OrderedDict
 import score
@@ -154,6 +155,8 @@ def systems(evs, per_line=None, lines=None):
         n = sum(1 for b in chunk for it in b if it[0] == 'n')
         part = evs[i:i + n]; i += n
         svg, left = score.build(part, TL.KINDS, None, TODAY, TL.human, bars=chunk, label=month_label)
+        if k:   # размер 4/4 пишется только в первой строке, как в партитуре
+            svg = re.sub(r'<text class="sc-gl" x="100" [^>]*>[^<]*</text>', '', svg)
         frac = len(chunk) / per_line
         out.append(f'<div class="sc-scroll sys" style="--f:{frac:.3f}">{svg}</div>')
     return '<div class="system">' + ''.join(out) + '</div>'
