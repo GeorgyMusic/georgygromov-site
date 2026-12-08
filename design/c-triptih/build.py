@@ -345,6 +345,9 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px 30px;p
   .tri:hover .leaf,.tri .leaf:hover{flex-grow:0}
   .cap{bottom:20px}.cap .s{opacity:1;max-height:none;margin-top:10px}
   .wait{top:14px}
+  /* Просветитель на телефоне: створка широкая, и фигура на сцене уходит под подпись —
+     увеличиваем и поднимаем, чтобы лицо было над текстом */
+  .leaf[href="#prosvetitel"] img{inset:auto;left:-10%;top:-75%;width:180%;height:185%;max-width:none}
   .top{position:absolute}
   .top nav{display:none}
   .name{position:relative;background:var(--night);flex-direction:column;align-items:flex-start;padding-top:28px}
